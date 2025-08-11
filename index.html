@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Site de Compras e Vendas</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0; padding: 0;
+      background-color: #f4f4f4;
+    }
+
+    header {
+      background-image: url('Imagens/ChatGPT Image 10 de ago. de 2025, 18_46_59.png'); /* imagem de fundo */
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      padding: 350px 20px; /* reduzido para melhor visual */
+      text-align: center;
+      position: relative;
+      border-bottom: 4px solid #000000; /* barra separadora */
+    }
+
+    header img {
+      height: 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    main {
+      padding: 20px;
+    }
+
+    .login-container, .cadastro-container, .produtos-container {
+      max-width: 400px;
+      margin: auto;
+      background: white;
+      padding: 30px;
+      border-radius: 5px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+      width: 100%;
+      max-width: 320px;
+      margin: 0 auto 20px auto;
+    }
+
+    .input-group input, .input-group select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    input, select, button {
+      width: 95%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    /* Botões personalizados */
+    .btn-entrar {
+      background-color: #ff8800; /* laranja */
+      color: #ffffff;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    .btn-entrar:hover {
+      background-color: #e66e00; /* laranja escuro */
+    }
+
+    .btn-cadastrar {
+      background-color: #99a8bb; /* azul acinzentado */
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    .btn-cadastrar:hover {
+      background-color: #047857; /* verde escuro */
+    }
+
+    .btn-voltar {
+      background-color: #6b7280;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      padding: 10px;
+      border-radius: 5px;
+      width: 95%;
+      margin-top: 10px;
+    }
+
+    .btn-voltar:hover {
+      background-color: #ff8800;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <!-- Você pode inserir uma imagem aqui se quiser -->
+</header>
+
+<main id="main-content">
+
+  <!-- Tela de Login -->
+  <div class="login-container" id="login-screen">
+    <h2>Login</h2>
+    <div class="input-group">
+      <input type="text" id="login-usuario" placeholder="Usuário" />
+      <input type="password" id="login-senha" placeholder="Senha" />
+    </div>
+    <div class="btn-group">
+      <button class="btn-entrar" onclick="fazerLogin()">Entrar</button>
+      <button class="btn-cadastrar" onclick="mostrarCadastro()">Cadastrar</button>
+    </div>
+  </div>
+
+  <!-- Tela de Cadastro -->
+  <div class="cadastro-container" id="cadastro-screen" style="display: none;">
+    <h2>Cadastro</h2>
+    <div class="input-group">
+  <input type="text" id="cadastro-usuario" placeholder="Usuário" />
+  <input type="password" id="cadastro-senha" placeholder="Senha" />
+  <input type="password" id="cadastro-confirmar" placeholder="Confirmar Senha" />
+  <select id="cadastro-tipo" onchange="verificarTipoUsuario()">
+    <option value="comprador">Comprador</option>
+    <option value="vendedor">Vendedor</option>
+  </select>
+
+  <!-- Campo crachá que aparece só se for vendedor -->
+  <input type="text" id="cadastro-cracha" placeholder="Número do crachá" style="display:none; margin-top:10px;" />
+    <button class="btn-cadastrar" onclick="fazerCadastro()">Finalizar Cadastro</button>
+    <button class="btn-voltar" onclick="mostrarLogin()">Voltar ao Login</button>
+  </div>
+  
+
+  <!-- Tela de Produtos -->
+  <div class="produtos-container" id="produtos-screen" style="display: none;">
+    <h2>Produtos</h2>
+    <p>Bem-vindo! Aqui estarão os produtos.</p>
+    <button class="btn-voltar" onclick="logout()">Sair</button>
+  </div>
+
+</main>
+
+<script>
+  function mostrarCadastro() {
+    document.getElementById("login-screen").style.display = "none";
+    document.getElementById("cadastro-screen").style.display = "block";
+  }
+
+  function mostrarLogin() {
+    document.getElementById("cadastro-screen").style.display = "none";
+    document.getElementById("login-screen").style.display = "block";
+  }
+
+  function fazerCadastro() {
+    let usuario = document.getElementById("cadastro-usuario").value.trim();
+    let senha = document.getElementById("cadastro-senha").value;
+    let confirmar = document.getElementById("cadastro-confirmar").value;
+    let tipo = document.getElementById("cadastro-tipo").value;
+
+    if (usuario === "") {
+      alert("Por favor, informe o nome de usuário!");
+      return;
+    }
+    if (senha.length < 4) {
+      alert("A senha deve ter pelo menos 4 caracteres!");
+      return;
+    }
+    if (senha !== confirmar) {
+      alert("As senhas não coincidem!");
+      return;
+    }
+
+    let usuarios = JSON.parse(localStorage.getItem("usuarios")) || [];
+    if (usuarios.some(u => u.usuario.toLowerCase() === usuario.toLowerCase())) {
+      alert("Usuário já existe!");
+      return;
+    }
+
+    usuarios.push({ usuario, senha, tipo });
+    localStorage.setItem("usuarios", JSON.stringify(usuarios));
+    alert("Cadastro realizado com sucesso!");
+    mostrarLogin();
+  }
+
+  function fazerLogin() {
+    let usuario = document.getElementById("login-usuario").value.trim();
+    let senha = document.getElementById("login-senha").value;
+
+    let usuarios = JSON.parse(localStorage.getItem("usuarios")) || [];
+    let usuarioEncontrado = usuarios.find(
+      (u) => u.usuario.toLowerCase() === usuario.toLowerCase() && u.senha === senha
+    );
+
+    if (usuarioEncontrado) {
+      // Salva o usuário logado no localStorage para usar na página inicial
+      localStorage.setItem("usuarioLogado", JSON.stringify(usuarioEncontrado));
+
+      // Redireciona para a página inicial
+      window.location.href = "Telainicial.html";
+    } else {
+      alert("Usuário ou senha incorretos!");
+    }
+  }
+
+  function logout() {
+    document.getElementById("produtos-screen").style.display = "none";
+    document.getElementById("login-screen").style.display = "block";
+
+    // limpa campos
+    document.getElementById("login-usuario").value = "";
+    document.getElementById("login-senha").value = "";
+  }
+  function verificarTipoUsuario() {
+  const tipo = document.getElementById("cadastro-tipo").value;
+  const crachaInput = document.getElementById("cadastro-cracha");
+  if (tipo === "vendedor") {
+    crachaInput.style.display = "block";
+  } else {
+    crachaInput.style.display = "none";
+    crachaInput.value = ""; // limpa o campo se esconder
+  }
+}
+
+function fazerCadastro() {
+  let usuario = document.getElementById("cadastro-usuario").value.trim();
+  let senha = document.getElementById("cadastro-senha").value;
+  let confirmar = document.getElementById("cadastro-confirmar").value;
+  let tipo = document.getElementById("cadastro-tipo").value;
+  let cracha = document.getElementById("cadastro-cracha").value.trim();
+
+  if (usuario === "") {
+    alert("Por favor, informe o nome de usuário!");
+    return;
+  }
+  if (senha.length < 4) {
+    alert("A senha deve ter pelo menos 4 caracteres!");
+    return;
+  }
+  if (senha !== confirmar) {
+    alert("As senhas não coincidem!");
+    return;
+  }
+
+  if (tipo === "vendedor" && cracha === "") {
+    alert("Por favor, informe o número do crachá para vendedores!");
+    return;
+  }
+
+  let usuarios = JSON.parse(localStorage.getItem("usuarios")) || [];
+  if (usuarios.some(u => u.usuario.toLowerCase() === usuario.toLowerCase())) {
+    alert("Usuário já existe!");
+    return;
+  }
+
+  // Inclui o cracha no objeto só se for vendedor
+  const novoUsuario = { usuario, senha, tipo };
+  if (tipo === "vendedor") {
+    novoUsuario.cracha = cracha;
+  }
+
+  usuarios.push(novoUsuario);
+  localStorage.setItem("usuarios", JSON.stringify(usuarios));
+  alert("Cadastro realizado com sucesso!");
+  mostrarLogin();
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mercado Simples</title>
+  <style>
+    :root{ --bg:#f5f7fb; --card:#fff; --accent:#ffae00; --muted:#6b7280; }
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, Arial; margin:0; background:var(--bg); color:#111}
+
+    header {
+  background: linear-gradient(90deg,#ffae00,#000000);
+  color: white;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo {
+  height: 100px;
+  object-fit: contain;
+}
+
+    .tabs {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      justify-content: center;
+    }
+    .tab {
+      padding: 10px 20px;
+      background: var(--muted);
+      color: white;
+      border-radius: 12px;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.3s;
+    }
+    .tab.active {
+      background: var(--accent);
+      font-weight: bold;
+    }
+    .tab.disabled {
+      background: #ccc;
+      cursor: default;
+      color: #666;
+    
+    }
+
+    .secondary {
+  background: #b91c1c; /* vermelho */
+  border: none;
+  padding: 8px 16px;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background 0.3s;
+}
+.secondary:hover {
+  background: #7f1d1d;
+}
+
+#list .thumb img {
+  max-width: 150px;
+  max-height: 150px;
+  object-fit: cover;
+}
+
+
+  .item {
+  display: flex;
+  align-items: flex-start;
+  padding: 10px;
+  border-right: 2px solid #ccc; /* Barra vertical */
+  margin-right: 10px;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+
+.item:last-child {
+  border-right: none; /* Remove a barra do último item */
+}
+
+
+  .btn-comprar {
+     background-color: #ff8800; /* laranja */
+    border: none;
+    padding: 8px 16px;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background 0.3s;
+  }
+  .btn-comprar:hover {
+    background: #00b7ff;
+}
+
+.btn-contato {
+  background: #01701d;
+  border: none;
+  padding: 8px 16px;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background 0.3s;
+}
+.btn-contato:hover {
+  background: #003507;
+}
+
+
+  </style>
+</head>
+<body>
+<header>
+  <img src="Imagens/ChatGPT Image 11 de ago. de 2025, 13_16_52.png" alt="Mercado Simples" class="logo" />
+  <p id="welcomeMsg" style="margin-left: 16px; font-weight: bold; align-self: center;"></p>
+</header>
+
+
+
+  <main class="container">
+    <div class="tabs">
+      <div id="tab-vendedor" class="tab">Vendedor</div>
+      <div id="tab-comprador" class="tab">Comprador</div>
+    </div>
+
+    <!-- Conteúdo Vendedor -->
+    <section id="vendedorSection" style="display:none;">
+      <div class="grid">
+        <!-- Formulário de criar anúncio -->
+        <aside class="card">
+          <h2 style="margin-top:0">Criar anúncio</h2>
+          <form id="form">
+            <label for="title">Título</label>
+            <input id="title" name="title" type="text" placeholder="Ex: Supino reto" required />
+            <label for="type">Tipo</label>
+            <select id="type" name="type">
+              <option value="venda">Venda</option>
+              <option value="compra">Compra</option>
+            </select>
+            <label for="price">Preço (R$)</label>
+            <input id="price" name="price" type="number" step="0.01" placeholder="0.00" />
+            <label for="image">URL da imagem</label>
+            <input id="image" name="image" type="text" placeholder="https://..." />
+            <label for="desc">Descrição</label>
+            <textarea id="desc" name="desc" placeholder="Detalhes, estado do produto..."></textarea>
+            <button type="submit">Publicar</button>
+          </form>
+        </aside>
+
+        <!-- Lista de anúncios -->
+        <section>
+          <div class="list card" id="list"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- Conteúdo Comprador -->
+    <section id="compradorSection" style="display:none;">
+      <h2>Lista de anúncios para compra</h2>
+      <div class="list card" id="list-comprador"></div>
+    </section>
+  </main>
+
+  <script>
+    // Dados locais
+    const storageKey = 'mercado_simples_anuncios';
+
+    function readStorage() {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey) || '[]');
+      } catch(e) {
+        return [];
+      }
+    }
+    function writeStorage(data) {
+      localStorage.setItem(storageKey, JSON.stringify(data));
+    }
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    }
+
+    // Render lista para vendedor com botão remover
+    function renderVendedor() {
+      const listEl = document.getElementById('list');
+      const items = readStorage();
+      if(items.length === 0){
+        listEl.innerHTML = '<div style="padding:20px; color:var(--muted)">Nenhum anúncio.</div>';
+        return;
+      }
+      listEl.innerHTML = '';
+      items.slice().reverse().forEach(it => {
+        const node = document.createElement('div');
+        node.className = 'item';
+        node.innerHTML = `
+          <div class="thumb">${it.image ? `<img src="${it.image}" alt="${it.title}"/>` : '<span>Sem imagem</span>'}</div>
+          <div class="meta">
+            <h3>${it.title} <span class="badge">${it.type}</span></h3>
+            <p>${it.price ? 'R$ ' + Number(it.price).toFixed(2) : ''}</p>
+            <p>${it.desc || ''}</p>
+            <button onclick="removeItem('${it.id}')" class="secondary">Remover</button>
+          </div>`;
+        listEl.appendChild(node);
+      });
+    }
+
+   function renderComprador() {
+  const listEl = document.getElementById('list-comprador');
+  const items = readStorage();
+  if (items.length === 0) {
+    listEl.innerHTML = '<div style="padding:20px; color:var(--muted)">Nenhum anúncio.</div>';
+    return;
+  }
+  listEl.innerHTML = '';
+  items.slice().reverse().forEach(it => {
+    const node = document.createElement('div');
+    node.className = 'item';
+    node.innerHTML = `
+      <div class="thumb">
+        ${it.image ? `<img src="${it.image}" alt="${it.title}" style="max-width:150px; max-height:150px; object-fit:cover;"/>` : '<span>Sem imagem</span>'}
+      </div>
+      <div class="meta">
+        <h3>${it.title} <span class="badge">${it.type}</span></h3>
+        <p>${it.price ? 'R$ ' + Number(it.price).toFixed(2) : ''}</p>
+        <p>${it.desc || ''}</p>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-comprar" onclick="irParaPagamento('${it.id}')">Comprar</button>
+          <button class="btn-contato" onclick="contatarVendedor('${it.id}')">Contato</button>
+        </div>
+      </div>`;
+    listEl.appendChild(node);
+  });
+}
+function irParaPagamento(id) {
+  const items = readStorage();
+  const item = items.find(i => i.id === id);
+  if (!item) {
+    alert('Produto não encontrado');
+    return;
+  }
+  // Codifica o título e preço para a URL
+  const produto = encodeURIComponent(item.title);
+  const preco = encodeURIComponent(item.price ? Number(item.price).toFixed(2) : '0.00');
+
+  // Monta a URL com query string
+  const url = `Pagamento.html?produto=${produto}&preco=${preco}`;
+
+  // Redireciona para a página de pagamento
+  window.location.href = url;
+}
+
+
+
+
+    // Remove item (apenas vendedor)
+    function removeItem(id) {
+      const items = readStorage().filter(i => i.id !== id);
+      writeStorage(items);
+      renderVendedor();
+      renderComprador();
+    }
+
+    function contatarVendedor(id) {
+  const numeroWhatsApp = '+558192746279'; // substitua pelo número real do vendedor
+  const mensagem = encodeURIComponent('Olá, tenho interesse no seu anúncio.');
+  const url = `https://wa.me/${numeroWhatsApp}?text=${mensagem}`;
+  window.open(url, '_blank');
+}
+
+
+    // Formulário
+    const form = document.getElementById('form');
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const data = new FormData(form);
+      const item = {
+        id: uid(),
+        title: data.get('title'),
+        type: data.get('type'),
+        price: data.get('price'),
+        image: data.get('image'),
+        desc: data.get('desc')
+      };
+      const items = readStorage();
+      items.push(item);
+      writeStorage(items);
+      form.reset();
+      renderVendedor();
+      renderComprador();
+    });
+
+    // Controle das abas
+    const tabVendedor = document.getElementById('tab-vendedor');
+    const tabComprador = document.getElementById('tab-comprador');
+    const vendedorSection = document.getElementById('vendedorSection');
+    const compradorSection = document.getElementById('compradorSection');
+    const welcomeMsg = document.getElementById('welcomeMsg');
+
+    // Função para alternar abas
+    function ativarAba(aba) {
+      if(aba === 'vendedor'){
+        vendedorSection.style.display = 'block';
+        compradorSection.style.display = 'none';
+        tabVendedor.classList.add('active');
+        tabComprador.classList.remove('active');
+      } else {
+        vendedorSection.style.display = 'none';
+        compradorSection.style.display = 'block';
+        tabVendedor.classList.remove('active');
+        tabComprador.classList.add('active');
+      }
+    }
+
+    // Inicializa com base no tipo de usuário logado
+    function init() {
+      const usuario = JSON.parse(localStorage.getItem('usuarioLogado'));
+      if(!usuario) {
+        alert('Você não está logado. Redirecionando para login...');
+        window.location.href = 'login.html'; // ajuste conforme sua página real de login
+        return;
+      }
+
+      welcomeMsg.textContent = `Olá, ${usuario.usuario} (${usuario.tipo})`;
+
+      if(usuario.tipo === 'vendedor'){
+        ativarAba('vendedor');
+        // vendedor pode ver e usar ambas as abas se quiser? Se não, desabilitar aba comprador:
+        tabComprador.classList.add('disabled');
+        tabComprador.style.pointerEvents = 'none';
+      } else if(usuario.tipo === 'comprador'){
+        ativarAba('comprador');
+        tabVendedor.classList.add('disabled');
+        tabVendedor.style.pointerEvents = 'none';
+      }
+
+      renderVendedor();
+      renderComprador();
+    }
+
+    tabVendedor.addEventListener('click', () => {
+      if(!tabVendedor.classList.contains('disabled')) ativarAba('vendedor');
+    });
+    tabComprador.addEventListener('click', () => {
+      if(!tabComprador.classList.contains('disabled')) ativarAba('comprador');
+    });
+
+    init();
+
+  </script>
+</body>
+</html>
